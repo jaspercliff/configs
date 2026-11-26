@@ -33,7 +33,7 @@ function y() {
 }
 
 ########################################################## fzf
-# 会让 fzf 接管 Ctrl + r，赋予它图形化搜索界面
+# 会让 fzf 接管 Ctrl + r，赋予你图形化搜索界面
 source <(fzf --zsh)
 ########################################################## navi config 
 # 将本地仓库路径加入 navi 搜索路径
@@ -74,7 +74,7 @@ alias fake="fake -q --locale zh_CN"
 alias ls='eza --icons'
 lt() {
     local level="${1:-1}" # 如果没有传参数，就用(-1)默认值: 1
-    shift #会把 所有参数向左移动一位，即 $2 变成 $1，$3 变成 $2，原来的 $1 被丢掉
+    shift #会把 所有参数向左移动一位，即 $2 变成 $1，依此类推
     eza --tree --icons --level "$level" "$@"
 }
 alias ll='eza -l --icons --git'
