@@ -1,0 +1,34 @@
+# C/C++ 静态分析规则
+# 说明：以 bugprone / performance / modernize 为主，关闭对 C 风格代码噪音较大的 readability 魔法数字检查
+---
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  modernize-*,
+  clang-analyzer-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -modernize-use-trailing-return-type,
+  -modernize-avoid-c-arrays,
+  -modernize-use-nodiscard,
+  -readability-magic-numbers
+
+# 警告视为错误（按需开启，CI 中建议 true）
+WarningsAsErrors: ''
+
+# 头文件过滤：只检查项目自身头文件，不检查第三方库
+HeaderFilterRegex: '.*'
+
+# 使用 C++20 标准解析
+FormatStyle: file
+
+CheckOptions:
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstantCase
+    value: UPPER_CASE

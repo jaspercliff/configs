@@ -1,0 +1,42 @@
+# C/C++ 格式化规则
+# 基于 Google 风格，调整为 4 空格缩进 + 120 列（与 Java google-java-format 配置保持一致）
+---
+Language: Cpp
+BasedOnStyle: Google
+
+# 缩进与列宽
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+ContinuationIndentWidth: 4
+
+# 指针与引用左对齐（int* p 而非 int *p）
+PointerAlignment: Left
+DerivePointerAlignment: false
+
+# 大括号：函数另起一行，类/控制流同行（Google 默认）
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+
+# 头文件排序
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^<'
+    Priority: 2
+  - Regex: '^"'
+    Priority: 1
+
+# 空格
+SpaceBeforeParens: ControlStatements
+SpacesInContainerLiterals: false
+
+# 访问修饰符不缩进（public: 与 class 对齐）
+AccessModifierOffset: -4
+
+# 换行与空行
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false

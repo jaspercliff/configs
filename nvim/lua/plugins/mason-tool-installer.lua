@@ -8,6 +8,10 @@ return {
       "java-debug-adapter", --java dap
       "java-test",
       "rust-analyzer",
+      "clangd", -- c/c++ lsp
+      "clang-format", -- c/c++ formatter
+      "clang-tidy", -- c/c++ linter
+      "codelldb", -- c/c++ dap
     },
   },
 }
