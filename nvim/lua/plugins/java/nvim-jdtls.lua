@@ -1,7 +1,7 @@
 -- jdtls 1.62+ 打包的 Eclipse 平台 bundle 实际要求 JavaSE 25（README 仍写 21）。
 -- 本机统一使用 mise 管理的 liberica-21，因此把 Mason 的 jdtls 命令固定指向
 -- 最后一个真正兼容 Java 21 的 1.61.0（官方 milestone，已校验 SHA256）：
---   ~/.local/share/nvim/mason/bin/jdtls -> ../packages/jdtls-1.61.0/jdtls
+--   ~/.local/share/nvim/mason/bin/jdtls -> ../../standalone/jdtls-1.61.0/jdtls
 -- 原 Mason 1.63 链接备份为 jdtls.mason-1.63.bak。
 
 return {

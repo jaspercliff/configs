@@ -143,3 +143,15 @@ export PGDATABASE=java_lab
 
 ########################################################## starship
 eval "$(starship init zsh)"
+
+# >>> grok installer >>>
+export PATH="$HOME/.grok/bin:$PATH"
+fpath=(~/.grok/completions/zsh $fpath)
+autoload -Uz compinit && compinit -C
+# <<< grok installer <<<
+export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
+
+
+top() {
+  TERM=xterm-256color command top "$@"
+}

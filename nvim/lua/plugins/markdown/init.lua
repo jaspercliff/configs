@@ -9,4 +9,5 @@ return {
   require("plugins.markdown.image"),
   -- 1. 输完自动是2.  无序列表也是一样
   require("plugins.markdown.bullets"),
+  require("plugins.markdown.plantuml"),
 }

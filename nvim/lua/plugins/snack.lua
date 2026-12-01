@@ -1,3 +1,42 @@
+local function explorer_expand_dir(picker, item)
+  if not item or not item.dir then
+    vim.notify("请把光标放在要展开的文件夹上", vim.log.levels.WARN)
+    return
+  end
+
+  local Tree = require("snacks.explorer.tree")
+  local Actions = require("snacks.explorer.actions")
+  local root = Tree:find(item.file)
+  local filter = Tree:filter({
+    hidden = picker.opts.hidden,
+    ignored = picker.opts.ignored,
+    exclude = picker.opts.exclude,
+    include = picker.opts.include,
+  })
+  local visited = {}
+
+  local function expand(node)
+    if not node.dir then
+      return
+    end
+    local realpath = vim.uv.fs_realpath(node.path) or node.path
+    if visited[realpath] then
+      return
+    end
+    visited[realpath] = true
+    node.open = true
+    Tree:expand(node)
+    for _, child in pairs(node.children) do
+      if child.dir and filter(child) then
+        expand(child)
+      end
+    end
+  end
+
+  expand(root)
+  Actions.update(picker, { target = item.file, refresh = true })
+end
+
 return {
   "folke/snacks.nvim",
   opts = function(_, opts)
@@ -32,7 +71,19 @@ return {
       init_key = "M",
     })
 
-    opts.picker.sources.explorer = vim.tbl_deep_extend("force", opts.picker.sources.explorer, patch)
+    opts.picker.sources.explorer = vim.tbl_deep_extend("force", opts.picker.sources.explorer, patch, {
+      actions = {
+        explorer_expand_dir = explorer_expand_dir,
+      },
+      win = {
+        list = {
+          keys = {
+            L = "explorer_expand_dir",
+            Z = "explorer_close_all",
+          },
+        },
+      },
+    })
   end,
   keys = {
     {
