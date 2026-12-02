@@ -4,6 +4,9 @@ require("config.jdt-lsp-fix")
 -- bootstrap lazy.nvim, LazyVim and your plugins
 require("config.lazy")
 
+-- 可选：设置 SPRING_LS_JAR 后接入 Spring Boot Language Server
+require("config.spring-ls")
+
 require("config.snippets")
 
 vim.o.guifont = "JetBrains Mono:h12"

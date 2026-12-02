@@ -1,5 +1,24 @@
 local M = {} -- module
 
+local GRADLEW = "./gradlew"
+local BOOTRUN_TASK = "bootRun"
+local DEBUG_JVM_FLAG = "--debug-jvm"
+local GRADLE_ROOT_MARKERS = { "build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle" }
+local TASK_PROMPT = "Gradle bootRun task: "
+local TERMINAL_ID = 15
+local FLOAT_DIRECTION = "float"
+local HORIZONTAL_DIRECTION = HORIZONTAL_DIRECTION
+
+-- C/C++ 单文件运行的常量
+local C_COMPILER = "clang"
+local CPP_COMPILER = "clang++"
+local C_STANDARD = "c11"
+local CPP_STANDARD = "c++20"
+local WARNING_FLAGS = "-Wall -Wextra"
+local FILE_PATH_EXPR = "%:p"
+local OUTPUT_PATH_EXPR = "%:p:r"
+local COMPILE_RUN_TEMPLATE = "%s -std=%s %s '%s' -o '%s' && '%s' && rm '%s'"
+
 -- 解析package 上面的参数为jvm 参数
 function M.run_java_jdk21()
   -- 1. 自动保存当前文件
@@ -50,20 +69,40 @@ function M.run_java_jdk21()
 
   -- 5. 调用 toggleterm 异步执行
   -- 参数说明: exec(cmd, id, size, dir, direction, go_back, open_stdout)
-  -- 15: 固定一个 terminal id
-  -- "float": 浮动窗口
-  require("toggleterm").exec(cmd, 15, nil, nil, "float")
+  -- TERMINAL_ID: 固定一个 terminal id
+  -- FLOAT_DIRECTION: 浮动窗口
+  require("toggleterm").exec(cmd, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
+end
+
+-- 从当前文件向上找最近的 Gradle 模块，给出 :模块:bootRun 默认值。
+local function default_bootrun_task()
+  local file = vim.fn.expand("%:p")
+  local root = vim.fs.root(file, GRADLE_ROOT_MARKERS)
+  if not root then
+    return ""
+  end
+  local module = vim.fn.fnamemodify(root, ":t")
+  if module == "" then
+    return ""
+  end
+  return ":" .. module .. ":" .. BOOTRUN_TASK
 end
 
 -- 方案 B（JVM HotSwap）第一步：以 JDWP debug 模式启动 Spring Boot 应用。
 -- bootRun --debug-jvm 会在 5005 端口以 suspend=y 等待 debugger attach。
 -- 启动后用 <leader>da attach，之后改方法体 + :w 保存即可热替换，无需重启。
--- 跑其它模块就把下面的 task 换成对应的 :模块:bootRun。
 function M.run_java_bootrun_debug()
   vim.cmd("silent! write")
-  local task = ":dataAccess:postgres-demo:bootRun"
-  local cmd = string.format("./gradlew %s --debug-jvm", task)
-  require("toggleterm").exec(cmd, 15, nil, nil, "float")
+  local task = vim.fn.input({
+    prompt = TASK_PROMPT,
+    default = default_bootrun_task(),
+    cancelreturn = "",
+  })
+  if task == "" then
+    return
+  end
+  local cmd = string.format("%s %s %s", GRADLEW, task, DEBUG_JVM_FLAG)
+  require("toggleterm").exec(cmd, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
 end
 
 function M.run_lua()
@@ -73,7 +112,7 @@ function M.run_lua()
   local file = vim.fn.expand("%:p")
   local dir = vim.fn.expand("%:p:h") --  文件所在目录
   local cmd = string.format("cd %s && lua %s", dir, file)
-  require("toggleterm").exec(cmd, 15, nil, nil, "float")
+  require("toggleterm").exec(cmd, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
 end
 
 function M.javap_verbose()
@@ -89,7 +128,7 @@ function M.javap_verbose()
   local Terminal = require("toggleterm.terminal").Terminal
   local javap_term = Terminal:new({
     cmd = cmd,
-    direction = "float", -- 浮窗模式，也可以换成 'horizontal' 或 'vertical'
+    direction = FLOAT_DIRECTION, -- 浮窗模式，也可以换成 'horizontal' 或 'vertical'
     close_on_exit = false, -- 运行完不直接关闭，方便查看
     hidden = true,
     on_open = function(term)
@@ -104,7 +143,7 @@ end
 function M.run_bun()
   -- 1. 自动保存当前文件，防止运行旧代码
   vim.cmd("silent! write")
-  require("toggleterm").exec("bun start", 15, nil, nil, "horizontal")
+  require("toggleterm").exec("bun start", TERMINAL_ID, nil, nil, HORIZONTAL_DIRECTION)
 end
 
 function M.run_rust()
@@ -119,7 +158,25 @@ function M.run_rust()
   local cmd = string.format("rustc '%s' -o '%s' && '%s' && rm '%s'", file, output, output, output)
 
   -- 3. 调用 ToggleTerm 在浮窗执行
-  require("toggleterm").exec(cmd, 15, nil, nil, "float")
+  require("toggleterm").exec(cmd, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
+end
+
+-- 运行 C 单文件：clang 编译 -> 执行 -> 删除产物
+function M.run_c()
+  vim.cmd("silent! write")
+  local file = vim.fn.expand(FILE_PATH_EXPR)
+  local output = vim.fn.expand(OUTPUT_PATH_EXPR)
+  local cmd = string.format(COMPILE_RUN_TEMPLATE, C_COMPILER, C_STANDARD, WARNING_FLAGS, file, output, output, output)
+  require("toggleterm").exec(cmd, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
+end
+
+-- 运行 C++ 单文件：clang++ 编译 -> 执行 -> 删除产物
+function M.run_cpp()
+  vim.cmd("silent! write")
+  local file = vim.fn.expand(FILE_PATH_EXPR)
+  local output = vim.fn.expand(OUTPUT_PATH_EXPR)
+  local cmd = string.format(COMPILE_RUN_TEMPLATE, CPP_COMPILER, CPP_STANDARD, WARNING_FLAGS, file, output, output, output)
+  require("toggleterm").exec(cmd, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
 end
 
 function M.run_selected()
@@ -131,7 +188,7 @@ function M.run_selected()
   local lines = vim.fn.getline(start_row, end_row)
   local command = table.concat(lines, "\n")
 
-  require("toggleterm").exec(command, 15, nil, nil, "float")
+  require("toggleterm").exec(command, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
 end
 
 function M.run_js()
@@ -151,7 +208,7 @@ function M.run_js()
     return
   end
 
-  require("toggleterm").exec(cmd, 15, nil, nil, "float")
+  require("toggleterm").exec(cmd, TERMINAL_ID, nil, nil, FLOAT_DIRECTION)
 end
 
 return M

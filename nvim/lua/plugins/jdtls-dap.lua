@@ -7,7 +7,8 @@
 -- 于是一次扫描就把这些失败刷满屏——纯噪音，但很烦。
 --
 -- 三处一起治：
---   1) opts.dap_main=false —— 关掉 LspAttach 时的自动全量扫描；
+--   1) opts.dap_main=false（在 plugins/java/nvim-jdtls.lua 中设置）——
+--      关掉 LspAttach 时的自动全量扫描；
 --   2) 清掉 dap.providers.configs["jdtls"] —— 关掉 F5 / dap.continue 的自动发现扫描
 --      （setup_dap 会注册它，其注释明说只有 setup_dap_main_class_configs 才负责清除）；
 --   3) 重写 setup_dap_main_class_configs —— <leader>dc 走轻量路径，只解析当前类的
@@ -16,7 +17,9 @@ local M = {}
 
 -- 常量：避免魔法值
 local GRADLEW = "gradlew"
-local JAVA_HOME_FALLBACK = "/Library/Java/JavaVirtualMachines/liberica-jdk-21.jdk/Contents/Home"
+local JAVA_BIN = "java"
+local JAVA_HOME_ENV = "JAVA_HOME"
+local BIN_DIR = "bin"
 local GRADLE_MARKERS = { "build.gradle.kts", "build.gradle" }
 local BIN_OUTPUTS = { "bin/main", "bin/test", "bin/default" }
 local GRADLE_OUTPUTS = {
@@ -124,11 +127,32 @@ local function swap_bin_to_gradle(classpaths)
   return uniq
 end
 
+-- 优先使用 JAVA_HOME，否则从 PATH 中的 java 可执行文件反推 JDK Home，
+-- 兼容 mise/asdf 等版本管理器切换 JDK 的场景。
+local function resolve_java_home()
+  local configured = vim.env[JAVA_HOME_ENV]
+  if configured and configured ~= "" then
+    return configured
+  end
+
+  local java_path = vim.fn.exepath(JAVA_BIN)
+  if java_path == "" then
+    return nil
+  end
+
+  local resolved = vim.fn.resolve(java_path)
+  local home = vim.fn.fnamemodify(resolved, ":h:h")
+  if vim.fn.isdirectory(home .. "/" .. BIN_DIR) == 1 then
+    return home
+  end
+  return nil
+end
+
 -- 触发单模块 gradle 编译（同步，等待完成后再生成调试配置）
 local function gradle_compile(module_root, gradlew)
-  local java_home = vim.env.JAVA_HOME
-  if not java_home or java_home == "" then
-    java_home = JAVA_HOME_FALLBACK
+  local java_home = resolve_java_home()
+  if not java_home then
+    return false, "未找到 JDK：请设置 JAVA_HOME 或确保 java 在 PATH 中"
   end
   local ok, handle = pcall(vim.system, {
     gradlew,
@@ -137,7 +161,7 @@ local function gradle_compile(module_root, gradlew)
     "-q",
   }, {
     cwd = module_root,
-    env = { JAVA_HOME = java_home },
+    env = { [JAVA_HOME_ENV] = java_home },
     text = true,
   })
   if not ok then
@@ -284,12 +308,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
-return {
-  {
-    "mfussenegger/nvim-jdtls",
-    opts = function(_, opts)
-      opts.dap_main = false
-      return opts
-    end,
-  },
-}
+-- 本文件只提供 LspAttach 副作用，没有自己的插件 spec；lazy.nvim 的目录
+-- 导入要求每个模块返回 spec 表，这里显式返回空表，避免 "expected a table"。
+return {}

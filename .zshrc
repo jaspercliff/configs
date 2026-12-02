@@ -2,6 +2,11 @@
 if [[ -x /opt/homebrew/bin/brew ]]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
+
+# mason（nvim LSP/DAP 工具）加入 PATH：
+# 避免 LazyVim 启动时检测不到 tree-sitter-cli 而触发 mason 重装，进而引发并发安装冲突
+export PATH="$HOME/.local/share/nvim/mason/bin:$PATH"
+
 # 1. completion（必须先）
 autoload -Uz compinit
 compinit
@@ -51,7 +56,7 @@ bindkey '^n' _navi_widget
 alias zj='zellij'
 
 alias lg='lazygit'
-alias ls='lazyssh'
+# alias ls='lazyssh'
 alias ld='lazydocker'
 
 # translate-shell
@@ -71,14 +76,16 @@ alias as="java -jar /opt/arthas-boot.jar"
 alias fake="fake -q --locale zh_CN"
 
 
-alias ls='eza --icons'
+ls() {
+    eza --icons "$@"
+}
 lt() {
     local level="${1:-1}" # 如果没有传参数，就用(-1)默认值: 1
     shift #会把 所有参数向左移动一位，即 $2 变成 $1，依此类推
     eza --tree --icons --level "$level" "$@"
 }
-alias ll='eza -l --icons --git'
-alias la='eza -la --icons --git'
+alias ll='eza -lh --icons --git'
+alias la='eza -lah --icons --git'
 
 n() {
   if [ -z "$1" ]; then

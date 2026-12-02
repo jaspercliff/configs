@@ -1,3 +1,5 @@
+local CLEAR_CONSOLE_KEY = "<leader>dC"
+
 return {
   {
     "igorlfs/nvim-dap-view",
@@ -55,7 +57,7 @@ return {
       vim.api.nvim_create_autocmd("FileType", {
         pattern = "dap-view-term",
         callback = function(event)
-          vim.keymap.set("n", "<leader>dc", function()
+            vim.keymap.set("n", CLEAR_CONSOLE_KEY, function()
             vim.bo[event.buf].modifiable = true
 
             vim.api.nvim_buf_set_lines(event.buf, 0, -1, false, {})
@@ -63,7 +65,7 @@ return {
             vim.bo[event.buf].modifiable = false
           end, {
             buffer = event.buf,
-            desc = "Clear DAP Console",
+            desc = "DAP: Clear Console",
           })
         end,
       })

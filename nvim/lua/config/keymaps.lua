@@ -17,6 +17,14 @@ vim.keymap.set("n", "<leader>rr", function()
   require("config.run").run_rust()
 end, { desc = "run rust file" })
 
+vim.keymap.set("n", "<leader>rc", function()
+  require("config.run").run_c()
+end, { desc = "run C file" })
+
+vim.keymap.set("n", "<leader>rC", function()
+  require("config.run").run_cpp()
+end, { desc = "run C++ file" })
+
 vim.keymap.set("v", "<leader>r", function()
   require("config.run").run_selected()
 end, { desc = "Run selected command in ToggleTerm" })

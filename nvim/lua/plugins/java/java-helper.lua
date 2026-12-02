@@ -1,15 +1,31 @@
+-- 命令集中声明：避免只靠 ft 加载时，先打开 yaml/properties  buffer 找不到命令。
+local JAVA_HELPER_COMMANDS = {
+  "JavaCreateClass",
+  "JavaInitProject",
+  "JavaGoToTest",
+  "JavaGoToMapper",
+  "JavaMapperHover",
+  "JavaSqlLogParse",
+  "JavaPasteClass",
+  "JavaJvmSpec",
+  "JavaGenJavadoc",
+  "JavaPropsYamlConvert",
+  "JavaMavenToVersionCatalog",
+  "JavaRemoteCode",
+}
+
+local CMD_PASTE_CLASS = "<cmd>JavaPasteClass<CR>"
+local CMD_JVM_SPEC = "<cmd>JavaJvmSpec<CR>"
+local CMD_GEN_JAVADOC = "<cmd>JavaGenJavadoc<CR>"
+local CMD_PROPS_YAML = "<cmd>JavaPropsYamlConvert<CR>"
+local CMD_MAVEN_TO_CATALOG = "<cmd>JavaMavenToVersionCatalog<CR>"
+local CMD_REMOTE_CODE = "<cmd>JavaRemoteCode<CR>"
+
 return {
   -- "jaspercliff/java-helper.nvim",
   dir = vim.fn.expand("~/code/lua/java-helper.nvim"),
   ft = { "java", "xml", "kotlin" },
-  cmd = {
-    "JavaCreateClass",
-    "JavaInitProject",
-    "JavaGoToTest",
-    "JavaGoToMapper",
-    "JavaMapperHover",
-    "JavaSqlLogParse",
-  },
+  cmd = JAVA_HELPER_COMMANDS,
   opts = {
     create_class_command = "JavaCreateClass",
     author = "jasper",
@@ -40,17 +56,17 @@ return {
     --  1s 自动浮窗 当sql太长时，可以按该快捷键快速进去弹窗进行滚动查看
     {
       "<leader>jp",
-      "<Cmd>JavaPasteClass<CR>",
+      CMD_PASTE_CLASS,
       desc = "Java: 粘贴代码并建类",
     },
     {
       "<leader>js",
-      "<Cmd>JavaJvmSpec<CR>",
+      CMD_JVM_SPEC,
       desc = "Go to JVM Spec",
     },
     {
       "<leader>jd",
-      "<Cmd>JavaGenJavadoc<CR>",
+      CMD_GEN_JAVADOC,
       desc = "generate java doc",
     },
     -- 可视模式选中日志行后执行，自动带入选区范围
@@ -60,11 +76,20 @@ return {
       mode = "v",
       desc = "合并选区 SQL 日志（Preparing/Parameters）",
     },
-
-    vim.keymap.set("n", "<leader>jp", "<cmd>JavaPropsYamlConvert<CR>", { desc = "YAML ↔ Props 互转" }),
-
-    vim.keymap.set("n", "<leader>jg", "<cmd>JavaMavenToVersionCatalog<CR>", { desc = "Maven 转 Version Catalog" }),
-
-    vim.keymap.set("n", "<leader>jr", "<cmd>JavaRemoteCode<CR>", { desc = "java remote code" }),
+    {
+      "<leader>jy",
+      CMD_PROPS_YAML,
+      desc = "YAML ↔ Props 互转",
+    },
+    {
+      "<leader>jg",
+      CMD_MAVEN_TO_CATALOG,
+      desc = "Maven 转 Version Catalog",
+    },
+    {
+      "<leader>jr",
+      CMD_REMOTE_CODE,
+      desc = "Java remote code",
+    },
   },
 }
