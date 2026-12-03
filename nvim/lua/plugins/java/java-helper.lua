@@ -24,7 +24,9 @@ local CMD_REMOTE_CODE = "<cmd>JavaRemoteCode<CR>"
 return {
   -- "jaspercliff/java-helper.nvim",
   dir = vim.fn.expand("~/code/lua/java-helper.nvim"),
-  ft = { "java", "xml", "kotlin" },
+  -- gradle/groovy 必须在这里声明：否则 build.gradle.kts（filetype=gradle）打开时
+  -- java-helper 不会加载，gradle_catalog 里的 gd 拦截也就不会注册。
+  ft = { "java", "xml", "kotlin", "gradle", "groovy" },
   cmd = JAVA_HELPER_COMMANDS,
   opts = {
     create_class_command = "JavaCreateClass",
