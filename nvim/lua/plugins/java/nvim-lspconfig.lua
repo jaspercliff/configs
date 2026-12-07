@@ -25,6 +25,11 @@ return {
     servers = {
       [JDTLS] = {},
       [GRADLE_LS] = {
+        -- 与 clangd 同理：Mason 已装时 LazyVim 不调用 vim.lsp.enable()，
+        -- 改由 mason-lspconfig 的 automatic_enable 启用，会用默认 cmd
+        -- （java -jar gradle-language-server.jar，无 Main-Class 秒退）覆盖
+        -- 上面的 GRADLE_SERVER。mason = false 强制走 vim.lsp.enable(server)。
+        mason = false,
         cmd = { GRADLE_SERVER },
         filetypes = GRADLE_FILETYPES,
         root_markers = GRADLE_ROOT_MARKERS,

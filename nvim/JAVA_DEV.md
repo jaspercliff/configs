@@ -75,7 +75,7 @@ flowchart TB
 | `init.lua` | 入口；加载 `config.jdt-lsp-fix`、LazyVim、可选 `config.spring-ls`、snippets |
 | `lua/config/jdt-lsp-fix.lua` | 修复跳转 jar 内 `jdt://` class 时光标越界 |
 | `lua/config/spring-ls.lua` | 可选 Spring Boot Language Server（`SPRING_LS_JAR` 启用） |
-| `lua/config/options.lua` | `updatetime=1000`；把 `*.gradle.kts` 映射为 `gradle` filetype |
+| `lua/config/options.lua` | `updatetime=1000`；把 `*.gradle.kts` 映射为 `gradle` filetype；为该自定义 filetype 补 `commentstring=// %s` |
 | `lua/config/run.lua` | 单文件运行、bootRun debug、javap 等 |
 | `lua/config/keymaps.lua` | Java 重构、DAP、bytecode 快捷键 |
 | `lua/config/java.lua` | `<leader>dc` 的按需 main-class 解析 + 启动 |
@@ -207,6 +207,7 @@ flowchart TB
 | DAP attach 5005 无响应 | 确认应用以 `--debug-jvm` 启动 |
 | `<leader>dc` 跑的不是当前打开的类（一直跑上一次那个） | 同名 main 类已由 FQN 精确匹配解决；**重启 nvim** 加载新 Lua；仍不对先 `<leader>dt` 结束旧 session，再 `:JdtWipeDataAndRestart` |
 | CGLIB 报 `InaccessibleObjectException: module java.base does not "opens java.lang"` | `<leader>dc` 按「main 类与 cglib 有关 + classpath 含 cglib jar」自动附加 `--add-opens=java.base/java.lang=ALL-UNNAMED`；Gradle 用 `./gradlew :cs:design-patterns:runCglibProxyDemo`；Cursor/命令行直跑需自己配 `vmArgs` |
+| 在 `*.gradle.kts` 里按 `gc` 报 `Option 'commentstring' is empty.` | `options.lua` 为了挂 `gradle_ls` 把 `.gradle.kts` 映射为自定义 `gradle` filetype，它没有内置 ftplugin、也不在 `ts-comments` 语言表里，故 `commentstring` 为空。已由同文件的 `FileType` autocmd 补 `// %s`，**重启 nvim** 生效；不要改回 `kotlin`，否则 `gradle_ls` 不再挂载 |
 | 依赖找不到 | `:JdtUpdateConfig` 或重启语言服务器 |
 
 常用命令：`:Lazy`、`:Mason`、`:checkhealth lsp`、`:ConformInfo`、`<leader>cl`（LSP 配置面板）。

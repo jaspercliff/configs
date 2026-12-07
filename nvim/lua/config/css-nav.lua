@@ -1,6 +1,12 @@
 -- CSS 类名双向导航：纯配置实现，不依赖额外插件。
--- gd：在模板文件（tsx/jsx/html/vue）的类名上跳到 CSS 定义
--- gr：在 CSS 类名上查看模板文件里的使用位置
+--
+-- 作用域隔离（重要）：
+--   只在模板文件（tsx/jsx/html/vue ...）和 CSS 类文件上注册 buffer-local 映射，
+--   其它 filetype（Java 及所有其它 LSP）完全走 LazyVim 默认的 gd / gr，
+--   本模块不再通过 servers["*"].keys 挂到全局 LSP keymap 上。
+--
+-- gd：仅 SOURCE_FILETYPES，在类名上跳到 CSS 定义（找不到回退 LSP definition）
+-- gr：仅 CSS_FILETYPES，在类名上查模板里的使用位置（找不到回退 LSP references）
 
 local M = {}
 
@@ -16,6 +22,14 @@ local REFERENCES_TITLE = "CSS class usages"
 local CLASS_ATTRIBUTE = "class"
 local SELECTOR_PREFIX = "."
 local WORD_CHAR = "[%w_-]"
+
+local DEFINITION_KEY = "gd"
+local REFERENCES_KEY = "gr"
+local DEFINITION_DESC = "Goto CSS class definition"
+local REFERENCES_DESC = "Find CSS class usages"
+local AUGROUP_NAME = "jasper_css_nav"
+local FILETYPE_EVENT = "FileType"
+local NORMAL_MODE = "n"
 
 local function add_glob_args(args, extensions)
   for _, extension in ipairs(extensions) do
@@ -160,20 +174,46 @@ function M.references()
   end
 end
 
-function M.definition_keymap()
-  if vim.list_contains(SOURCE_FILETYPES, vim.bo.filetype) then
-    M.definition()
-  else
-    pcall(vim.lsp.buf.definition)
+-- 给 plugins/nvim-lsp.lua 的 enabled 回调复用：判断某个 buffer 是否属于本模块接管范围。
+function M.is_source_filetype(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return false
   end
+  return vim.list_contains(SOURCE_FILETYPES, vim.bo[buf].filetype)
 end
 
-function M.references_keymap()
-  if vim.list_contains(CSS_FILETYPES, vim.bo.filetype) then
-    M.references()
-  else
-    pcall(vim.lsp.buf.references)
+function M.is_css_filetype(buf)
+  if not vim.api.nvim_buf_is_valid(buf) then
+    return false
   end
+  return vim.list_contains(CSS_FILETYPES, vim.bo[buf].filetype)
+end
+
+-- 只按 filetype 注册 buffer-local 映射，不进入 LSP keymap 体系。
+-- plugins/nvim-lsp.lua 里对应的默认 gd/gr 会用 enabled 让出目标 filetype，
+-- 因此 LspAttach 时不会把这里的映射覆盖掉。
+function M.setup()
+  local group = vim.api.nvim_create_augroup(AUGROUP_NAME, { clear = true })
+  local patterns = vim.list_extend(vim.deepcopy(SOURCE_FILETYPES), CSS_FILETYPES)
+  vim.api.nvim_create_autocmd(FILETYPE_EVENT, {
+    group = group,
+    pattern = patterns,
+    callback = function(args)
+      if M.is_source_filetype(args.buf) then
+        vim.keymap.set(NORMAL_MODE, DEFINITION_KEY, M.definition, {
+          buffer = args.buf,
+          desc = DEFINITION_DESC,
+        })
+      end
+      if M.is_css_filetype(args.buf) then
+        vim.keymap.set(NORMAL_MODE, REFERENCES_KEY, M.references, {
+          buffer = args.buf,
+          desc = REFERENCES_DESC,
+          nowait = true,
+        })
+      end
+    end,
+  })
 end
 
 return M

@@ -1,7 +1,9 @@
 local CSS_NAV = require("config.css-nav")
 
+local ALL_SERVERS = "*"
 local DEFINITION_KEY = "gd"
 local REFERENCES_KEY = "gr"
+local DEFINITION_METHOD = "definition"
 local DEFINITION_DESC = "Goto Definition"
 local REFERENCES_DESC = "References"
 
@@ -10,19 +12,29 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
-        ["*"] = {
+        -- 这里只恢复 LazyVim 默认的 gd / gr，不再挂 css-nav。
+        -- enabled 让出 css-nav 独占的 filetype：模板文件的 gd、CSS 文件的 gr
+        -- 由 config/css-nav.lua 的 buffer-local 映射接管，LspAttach 时不会被覆盖。
+        -- 其它 filetype（Java 等）完全走默认 LSP 行为，不受 css-nav 影响。
+        [ALL_SERVERS] = {
           keys = {
             {
               DEFINITION_KEY,
-              CSS_NAV.definition_keymap,
+              vim.lsp.buf.definition,
               desc = DEFINITION_DESC,
-              has = "definition",
+              has = DEFINITION_METHOD,
+              enabled = function(buf)
+                return not CSS_NAV.is_source_filetype(buf)
+              end,
             },
             {
               REFERENCES_KEY,
-              CSS_NAV.references_keymap,
+              vim.lsp.buf.references,
               desc = REFERENCES_DESC,
               nowait = true,
+              enabled = function(buf)
+                return not CSS_NAV.is_css_filetype(buf)
+              end,
             },
           },
         },
