@@ -73,43 +73,14 @@ vim.keymap.set("n", MOVE_LEADER_KEY, java_move, { desc = MOVE_DESC })
 
 local dap = require("dap")
 
-local JDTLS_CLIENT_NAME = "jdtls"
-local DAP_TITLE = "DAP"
-local PREPARING_MESSAGE = "正在准备 Java 调试配置…"
-local NO_JDTLS_MESSAGE = "jdtls 尚未连接，等待 LSP 启动后再按 <leader>dc"
-local NO_LAUNCH_MESSAGE = "未找到当前类的 launch 调试配置（jdtls 可能未解析出 main class）"
-local LAUNCH_REQUEST = "launch"
-local INFO_LEVEL = vim.log.levels.INFO
-
--- Continue / 启动 Debug
+-- 继续已启动的调试 session；Java 文件里则为当前 main 类生成 launch 配置并启动
 vim.keymap.set("n", "<leader>dc", function()
   if vim.bo.filetype ~= JAVA_FILETYPE then
     dap.continue()
     return
   end
-
-  local clients = vim.lsp.get_clients({ bufnr = 0, name = JDTLS_CLIENT_NAME })
-  if #clients == 0 then
-    vim.notify(NO_JDTLS_MESSAGE, WARNING_LEVEL, { title = DAP_TITLE })
-    return
-  end
-
-  vim.notify(PREPARING_MESSAGE, INFO_LEVEL, { title = DAP_TITLE })
-  require("jdtls.dap").setup_dap_main_class_configs({
-    on_ready = function()
-      local current_class = vim.fn.expand("%:t:r")
-      for _, config in ipairs(dap.configurations.java or {}) do
-        if config.request == LAUNCH_REQUEST
-            and config.mainClass
-            and config.mainClass:match("%." .. current_class .. "$") then
-          dap.run(config)
-          return
-        end
-      end
-      vim.notify(NO_LAUNCH_MESSAGE, WARNING_LEVEL, { title = DAP_TITLE })
-    end,
-  })
-end, { desc = "DAP Continue" })
+  require("config.java").debug_current_class()
+end, { desc = "DAP Continue / Debug current Java class" })
 
 -- Terminate
 vim.keymap.set("n", "<leader>dt", function()

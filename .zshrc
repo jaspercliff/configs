@@ -70,8 +70,9 @@ alias ecd='trans -proxy http://127.0.0.1:7897 en:zh'
 
 alias p='proxychains4 -q' # 想让什么命令走代理，直接 p
 
-# arthas
-alias as="java -jar /opt/arthas-boot.jar"
+# arthas：jar 位于 ~/code/java/arthas（原 /opt/arthas-boot.jar 是 Linux 遗留路径，本机不存在）
+export ARTHAS_HOME="$HOME/code/java/arthas"
+alias as='java -jar "$ARTHAS_HOME/arthas-boot.jar"'
 
 alias fake="fake -q --locale zh_CN"
 
@@ -162,3 +163,6 @@ export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
 top() {
   TERM=xterm-256color command top "$@"
 }
+
+# browse
+export PATH='/Users/jasper/.local/bin':"$PATH"
