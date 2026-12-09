@@ -12,10 +12,11 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
-        -- 这里只恢复 LazyVim 默认的 gd / gr，不再挂 css-nav。
-        -- enabled 让出 css-nav 独占的 filetype：模板文件的 gd、CSS 文件的 gr
+        -- 这里只恢复 LazyVim 默认的 gd / gr（rhs 与默认完全一致），不再挂 css-nav。
+        -- enabled 只让出 css-nav 独占的 filetype：模板文件的 gd、CSS 文件的 gr
         -- 由 config/css-nav.lua 的 buffer-local 映射接管，LspAttach 时不会被覆盖。
-        -- 其它 filetype（Java 等）完全走默认 LSP 行为，不受 css-nav 影响。
+        -- 其它 filetype（Java 等）完全走默认 LSP 行为；css-nav 另有运行时
+        -- filetype 守卫兜底，即使映射被误注册也只会回退原生 LSP，不跑 CSS 搜索。
         [ALL_SERVERS] = {
           keys = {
             {

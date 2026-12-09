@@ -2,8 +2,10 @@
 --
 -- 作用域隔离（重要）：
 --   只在模板文件（tsx/jsx/html/vue ...）和 CSS 类文件上注册 buffer-local 映射，
---   其它 filetype（Java 及所有其它 LSP）完全走 LazyVim 默认的 gd / gr，
---   本模块不再通过 servers["*"].keys 挂到全局 LSP keymap 上。
+--   其它 filetype（Java 及所有其它 LSP）完全走 LazyVim 默认的 gd / gr。
+--   双重保险：注册阶段按 FileType 收窄 + 调用阶段再判一次 filetype，
+--   即使映射因旧会话残留 / LspAttach 覆盖被误注册到 Java 上，
+--   M.definition / M.references 也会直接回退原生 LSP，绝不执行 CSS 搜索。
 --
 -- gd：仅 SOURCE_FILETYPES，在类名上跳到 CSS 定义（找不到回退 LSP definition）
 -- gr：仅 CSS_FILETYPES，在类名上查模板里的使用位置（找不到回退 LSP references）
@@ -132,6 +134,19 @@ local function open_results(items, title, jump_on_single)
   return true
 end
 
+-- buffer id 0 在 nvim_buf_is_valid 里恒为 false，统一归一化成真实 buffer id，
+-- 避免 is_* 判断在传入 0（当前 buffer 的惯用写法）时误判。
+local function current_buf()
+  return vim.api.nvim_get_current_buf()
+end
+
+local function normalize_buf(buf)
+  if buf == nil or buf == 0 then
+    return current_buf()
+  end
+  return buf
+end
+
 local function fallback_definition()
   pcall(vim.lsp.buf.definition)
 end
@@ -141,6 +156,12 @@ local function fallback_references()
 end
 
 function M.definition()
+  -- 运行时兜底：非模板 buffer 一律回退原生 LSP，不跑 rg、不写 CSS quickfix。
+  if not M.is_source_filetype(current_buf()) then
+    fallback_definition()
+    return
+  end
+
   local class = class_under_cursor()
   if not class then
     fallback_definition()
@@ -159,6 +180,13 @@ function M.definition()
 end
 
 function M.references()
+  -- 运行时兜底：非 CSS buffer（Java 等）一律回退原生 LSP，
+  -- 不跑 rg、不写 "CSS class usages" quickfix。
+  if not M.is_css_filetype(current_buf()) then
+    fallback_references()
+    return
+  end
+
   local class = class_under_cursor()
   if not class then
     fallback_references()
@@ -176,17 +204,19 @@ end
 
 -- 给 plugins/nvim-lsp.lua 的 enabled 回调复用：判断某个 buffer 是否属于本模块接管范围。
 function M.is_source_filetype(buf)
-  if not vim.api.nvim_buf_is_valid(buf) then
+  local target = normalize_buf(buf)
+  if not vim.api.nvim_buf_is_valid(target) then
     return false
   end
-  return vim.list_contains(SOURCE_FILETYPES, vim.bo[buf].filetype)
+  return vim.list_contains(SOURCE_FILETYPES, vim.bo[target].filetype)
 end
 
 function M.is_css_filetype(buf)
-  if not vim.api.nvim_buf_is_valid(buf) then
+  local target = normalize_buf(buf)
+  if not vim.api.nvim_buf_is_valid(target) then
     return false
   end
-  return vim.list_contains(CSS_FILETYPES, vim.bo[buf].filetype)
+  return vim.list_contains(CSS_FILETYPES, vim.bo[target].filetype)
 end
 
 -- 只按 filetype 注册 buffer-local 映射，不进入 LSP keymap 体系。
